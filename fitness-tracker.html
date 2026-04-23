@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>💪 FitTracker — 12 недель</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080810;
+    --surface: rgba(255,255,255,0.04);
+    --border: rgba(255,255,255,0.08);
+    --text: #f0f0f0;
+    --muted: #6b7280;
+    --green: #4ade80;
+    --blue: #60a5fa;
+    --orange: #fb923c;
+    --red: #f43f5e;
+    --purple: #a78bfa;
+    --yellow: #facc15;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    max-width: 480px;
+    margin: 0 auto;
+    position: relative;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed; top: -150px; left: -150px;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(74,222,128,0.07) 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed; bottom: -150px; right: -150px;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(96,165,250,0.06) 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+
+  /* HEADER */
+  .header {
+    position: sticky; top: 0;
+    background: rgba(8,8,16,0.95);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 18px 12px;
+    z-index: 100;
+  }
+  .header-row {
+    display: flex; align-items: center; gap: 10; margin-bottom: 12px;
+  }
+  .back-btn {
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); width: 38px; height: 38px;
+    border-radius: 11px; cursor: pointer;
+    font-size: 18px; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .header-titles { flex: 1; margin-left: 10px; }
+  .header-sub { font-size: 10px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 2px; }
+  .header-main { font-family: 'Bebas Neue', sans-serif; font-size: 24px; letter-spacing: 1px; line-height: 1; }
+  .mark-btn {
+    border: none; padding: 9px 16px; border-radius: 11px;
+    cursor: pointer; font-size: 13px; font-weight: 700;
+    transition: all 0.2s; font-family: 'DM Sans', sans-serif;
+  }
+  .mark-btn.done { background: var(--green); color: #000; }
+  .mark-btn.undone { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+
+  /* PROGRESS BAR */
+  .progress-wrap { margin-bottom: 2px; }
+  .progress-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 5px; }
+  .progress-track { height: 4px; background: rgba(255,255,255,0.08); border-radius: 99px; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--green), var(--blue)); border-radius: 99px; transition: width 0.5s ease; }
+
+  /* MAIN CONTENT */
+  .content { padding: 16px 18px 100px; position: relative; z-index: 1; }
+
+  /* WEIGHT BANNER */
+  .weight-banner {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 16px; margin-bottom: 20px;
+  }
+  .weight-banner-label { font-size: 11px; color: var(--muted); margin-bottom: 10px; letter-spacing: 1px; text-transform: uppercase; }
+  .weight-row { display: flex; justify-content: space-between; }
+  .weight-item { text-align: center; }
+  .weight-val { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 0.5px; }
+  .weight-lbl { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  /* WEEK BLOCK */
+  .week-block { margin-bottom: 18px; }
+  .week-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .phase-dot { width: 6px; height: 6px; border-radius: 99px; flex-shrink: 0; }
+  .phase-label { font-size: 11px; font-weight: 800; letter-spacing: 1.5px; }
+  .week-count { margin-left: auto; font-size: 11px; color: var(--muted); }
+  .days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .day-cell {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 4px;
+    cursor: pointer; display: flex; flex-direction: column;
+    align-items: center; gap: 3px; transition: all 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .day-cell:active { transform: scale(0.92); }
+  .day-cell.done { background: rgba(74,222,128,0.08); border-color: rgba(74,222,128,0.35); }
+  .day-cell.done-cardio { background: rgba(96,165,250,0.08); border-color: rgba(96,165,250,0.35); }
+  .day-cell.done-rest { background: rgba(167,139,250,0.08); border-color: rgba(167,139,250,0.35); }
+  .day-name { font-size: 9px; color: var(--muted); font-weight: 600; }
+  .day-icon { font-size: 14px; line-height: 1; }
+  .day-dot { width: 4px; height: 4px; border-radius: 99px; }
+
+  /* DAY TYPE BADGE */
+  .day-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    border-radius: 20px; padding: 6px 14px;
+    margin-bottom: 16px; font-size: 13px; font-weight: 700;
+  }
+
+  /* TABS */
+  .tabs { display: flex; background: var(--surface); border-radius: 12px; padding: 4px; margin-bottom: 18px; }
+  .tab {
+    flex: 1; background: transparent; border: none;
+    color: var(--muted); border-radius: 9px; padding: 9px 6px;
+    cursor: pointer; font-size: 12px; font-weight: 600;
+    transition: all 0.2s; font-family: 'DM Sans', sans-serif;
+    white-space: nowrap;
+  }
+  .tab.active { background: rgba(255,255,255,0.1); color: var(--text); }
+
+  /* CARDS */
+  .info-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 14px; margin-bottom: 14px;
+    font-size: 12px; color: var(--muted); line-height: 1.7;
+  }
+  .info-card b { color: var(--green); }
+
+  /* EXERCISE ROW */
+  .ex-row {
+    width: 100%; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 13px 14px;
+    display: flex; align-items: center; gap: 12px;
+    cursor: pointer; margin-bottom: 8px; text-align: left;
+    transition: all 0.2s; -webkit-tap-highlight-color: transparent;
+  }
+  .ex-row:active { transform: scale(0.98); }
+  .ex-row.done { background: rgba(74,222,128,0.07); border-color: rgba(74,222,128,0.28); }
+  .ex-icon-wrap {
+    width: 40px; height: 40px; border-radius: 11px;
+    background: rgba(255,255,255,0.06);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0; transition: all 0.2s;
+  }
+  .ex-row.done .ex-icon-wrap { background: rgba(74,222,128,0.18); }
+  .ex-info { flex: 1; }
+  .ex-name { font-size: 14px; font-weight: 600; margin-bottom: 3px; transition: all 0.2s; }
+  .ex-row.done .ex-name { color: var(--green); text-decoration: line-through; opacity: 0.7; }
+  .ex-sets { font-size: 12px; color: var(--muted); }
+
+  /* MEAL CARD */
+  .meal-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; margin-bottom: 10px; overflow: hidden;
+    transition: all 0.2s;
+  }
+  .meal-card.done { background: rgba(74,222,128,0.05); border-color: rgba(74,222,128,0.2); }
+  .meal-header {
+    display: flex; align-items: center; gap: 12px; padding: 13px 14px;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .meal-icon { font-size: 22px; flex-shrink: 0; }
+  .meal-info { flex: 1; }
+  .meal-name { font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+  .meal-card.done .meal-name { color: var(--green); }
+  .meal-meta { font-size: 11px; color: var(--muted); }
+  .meal-actions { display: flex; gap: 8px; align-items: center; }
+  .expand-btn { font-size: 12px; color: var(--muted); background: none; border: none; cursor: pointer; }
+  .check-btn {
+    width: 30px; height: 30px; border-radius: 9px;
+    border: none; cursor: pointer; font-size: 15px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .check-btn.done { background: var(--green); color: #000; }
+  .check-btn.undone { background: rgba(255,255,255,0.08); color: var(--muted); }
+  .meal-body { border-top: 1px solid var(--border); padding: 10px 14px 14px; display: none; }
+  .meal-body.open { display: block; }
+  .meal-item { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .meal-dot { width: 4px; height: 4px; border-radius: 99px; background: var(--green); flex-shrink: 0; }
+  .meal-text { font-size: 13px; color: #d1d5db; }
+
+  /* MACROS ROW */
+  .macros-row {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 14px; margin-bottom: 16px;
+    display: flex; justify-content: space-around;
+  }
+  .macro-item { text-align: center; }
+  .macro-val { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 0.5px; }
+  .macro-lbl { font-size: 10px; color: var(--muted); margin-top: 1px; }
+
+  /* CARDIO CARD */
+  .cardio-card {
+    background: rgba(96,165,250,0.06); border: 1px solid rgba(96,165,250,0.2);
+    border-radius: 16px; padding: 18px;
+  }
+  .cardio-title { font-size: 15px; font-weight: 800; margin-bottom: 14px; }
+  .cardio-row { display: flex; gap: 12px; margin-bottom: 13px; align-items: flex-start; }
+  .cardio-row-icon { font-size: 20px; }
+  .cardio-row-lbl { font-size: 10px; color: var(--muted); margin-bottom: 2px; }
+  .cardio-row-val { font-size: 14px; font-weight: 700; }
+
+  /* REST CARD */
+  .rest-card {
+    background: rgba(167,139,250,0.07); border: 1px solid rgba(167,139,250,0.2);
+    border-radius: 16px; padding: 18px; margin-bottom: 16px;
+  }
+  .rest-title { font-size: 15px; font-weight: 800; margin-bottom: 10px; }
+  .rest-text { font-size: 13px; color: #9ca3af; line-height: 1.7; }
+
+  /* BOTTOM NAV */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 480px;
+    background: rgba(8,8,16,0.97); border-top: 1px solid var(--border);
+    padding: 10px 20px 22px;
+    display: flex; justify-content: space-around;
+    z-index: 100;
+  }
+  .nav-item { text-align: center; }
+  .nav-icon { font-size: 20px; }
+  .nav-lbl { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .nav-val { font-size: 13px; font-weight: 800; color: var(--green); }
+
+  /* SECTION LABEL */
+  .section-lbl { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 10px; }
+
+  .hidden { display: none !important; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .fade-in { animation: fadeIn 0.25s ease forwards; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-row">
+    <button class="back-btn hidden" id="backBtn" onclick="goCalendar()">←</button>
+    <div class="header-titles">
+      <div class="header-sub" id="headerSub">12-недельная программа</div>
+      <div class="header-main" id="headerMain">💪 FitTracker</div>
+    </div>
+    <button class="mark-btn undone hidden" id="markBtn" onclick="toggleDayDone()">Отметить</button>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-meta">
+      <span id="progressText">0 из 84 дней</span>
+      <span id="progressPct">0%</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="content" id="mainContent"></div>
+
+<!-- BOTTOM NAV (calendar only) -->
+<div class="bottom-nav" id="bottomNav">
+  <div class="nav-item">
+    <div class="nav-icon">🏋️</div>
+    <div class="nav-lbl">Дней выполнено</div>
+    <div class="nav-val" id="navDays">0</div>
+  </div>
+  <div class="nav-item">
+    <div class="nav-icon">🥗</div>
+    <div class="nav-lbl">Приёмов пищи</div>
+    <div class="nav-val" id="navMeals">0</div>
+  </div>
+  <div class="nav-item">
+    <div class="nav-icon">📊</div>
+    <div class="nav-lbl">Прогресс</div>
+    <div class="nav-val" id="navProgress">0%</div>
+  </div>
+</div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+
+const WEEK_DAYS = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+const WEEK_DAYS_FULL = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
+
+// 0=Пн,1=Вт,2=Ср,3=Чт,4=Пт,5=Сб,6=Вс
+function getDayType(d) {
+  if ([0,2,4].includes(d)) return 'workout';
+  if ([1,3,5].includes(d)) return 'cardio';
+  return 'rest';
+}
+
+function getPhase(week) {
+  if (week <= 4) return 1;
+  if (week <= 8) return 2;
+  return 3;
+}
+
+const WORKOUTS = {
+  1: {
+    label: 'База', color: '#4ade80',
+    exercises: [
+      {name:'Приседания со штангой', sets:4, reps:'10', icon:'🏋️'},
+      {name:'Жим лёжа', sets:4, reps:'10', icon:'💪'},
+      {name:'Тяга штанги в наклоне', sets:4, reps:'10', icon:'🔄'},
+      {name:'Жим гантелей стоя', sets:3, reps:'12', icon:'⬆️'},
+      {name:'Тяга верхнего блока', sets:3, reps:'10', icon:'⬇️'},
+      {name:'Румынская тяга', sets:3, reps:'12', icon:'🦵'},
+      {name:'Планка', sets:3, reps:'45 сек', icon:'⏱️'},
+    ]
+  },
+  2: {
+    label: 'Прогресс', color: '#fb923c',
+    exercises: [
+      {name:'Приседания со штангой (+2.5кг)', sets:4, reps:'10', icon:'🏋️'},
+      {name:'Жим лёжа (+2.5кг)', sets:4, reps:'10', icon:'💪'},
+      {name:'Тяга штанги в наклоне (+2.5кг)', sets:4, reps:'10', icon:'🔄'},
+      {name:'Жим гантелей стоя', sets:3, reps:'12', icon:'⬆️'},
+      {name:'Тяга верхнего блока', sets:3, reps:'10', icon:'⬇️'},
+      {name:'Румынская тяга', sets:3, reps:'12', icon:'🦵'},
+      {name:'Отжимания на брусьях', sets:3, reps:'10', icon:'🤸'},
+      {name:'Сгибания ног в тренажёре', sets:3, reps:'12', icon:'🦿'},
+      {name:'Скручивания с весом', sets:3, reps:'15', icon:'🌀'},
+    ]
+  },
+  3: {
+    label: 'Интенсив', color: '#f43f5e',
+    exercises: [
+      {name:'Суперсет: Жим лёжа + Тяга блока', sets:4, reps:'10+10', icon:'🔥'},
+      {name:'Суперсет: Приседания + Жим плечами', sets:4, reps:'10+10', icon:'🔥'},
+      {name:'Суперсет: Румынская тяга + Подтягивания', sets:3, reps:'10+10', icon:'🔥'},
+      {name:'Жим гантелей стоя', sets:3, reps:'12', icon:'⬆️'},
+      {name:'Скручивания с весом', sets:4, reps:'15', icon:'🌀'},
+    ]
+  }
+};
+
+const DIETS = {
+  workout: {
+    label: 'Тренировочный день', kcal: 2100,
+    protein: '~170г', carbs: '~165г', fat: '~55г',
+    meals: [
+      {time:'07:30', name:'Завтрак', icon:'🌅', kcal:420, protein:30,
+       items:['4 яйца (scrambled)','2 кусочка цельнозернового хлеба','Огурец + помидор','Кофе без сахара']},
+      {time:'10:30', name:'Перекус', icon:'🥛', kcal:210, protein:24,
+       items:['200г творога 5%','Горсть ягод (100г)','Зелёный чай']},
+      {time:'13:00', name:'Обед', icon:'🍗', kcal:560, protein:48,
+       items:['200г куриной грудки (гриль)','150г гречки варёной','Овощной салат с оливковым маслом','Огурец, помидор, перец']},
+      {time:'16:00', name:'До тренировки', icon:'⚡', kcal:180, protein:5,
+       items:['1 банан','20г арахисовой пасты','200мл воды']},
+      {time:'19:30', name:'Ужин', icon:'🐟', kcal:490, protein:45,
+       items:['200г рыбы (лосось / тунец / треска)','200г тушёных овощей','100г фасоли / чечевицы']},
+      {time:'21:30', name:'Вечер', icon:'🌙', kcal:130, protein:18,
+       items:['200г греческого йогурта 2%','5г креатина (по желанию)']},
+    ]
+  },
+  cardio: {
+    label: 'Кардио день', kcal: 2000,
+    protein: '~163г', carbs: '~160г', fat: '~52г',
+    meals: [
+      {time:'07:30', name:'Завтрак', icon:'🌅', kcal:430, protein:28,
+       items:['3 яйца + 2 белка','Овсянка 50г','1 банан','Кофе без сахара']},
+      {time:'10:30', name:'Перекус', icon:'🥛', kcal:200, protein:14,
+       items:['200г кефира 1%','Горсть грецких орехов (20г)']},
+      {time:'13:00', name:'Обед', icon:'🐟', kcal:520, protein:50,
+       items:['200г тунца в собственном соку','150г гречки','Свежие овощи','Оливковое масло 1 ч.л.']},
+      {time:'15:30', name:'До кардио', icon:'🚴', kcal:80, protein:1,
+       items:['1 груша / апельсин','300мл воды']},
+      {time:'19:00', name:'Ужин', icon:'🍗', kcal:490, protein:52,
+       items:['200г куриной грудки','100г чечевицы варёной','Тушёные овощи с зеленью']},
+      {time:'21:30', name:'Вечер', icon:'🌙', kcal:130, protein:18,
+       items:['200г греческого йогурта','Корица по вкусу']},
+    ]
+  },
+  rest: {
+    label: 'День отдыха', kcal: 1900,
+    protein: '~165г', carbs: '~145г', fat: '~52г',
+    meals: [
+      {time:'08:00', name:'Завтрак', icon:'🌅', kcal:400, protein:22,
+       items:['Овсянка 80г на воде','2 яйца вкрутую','1 яблоко','Кофе без сахара']},
+      {time:'11:00', name:'Перекус', icon:'🥜', kcal:230, protein:25,
+       items:['200г творога 5%','15г миндаля']},
+      {time:'13:30', name:'Обед', icon:'🥩', kcal:520, protein:42,
+       items:['150г говядины / индейки','150г риса варёного','Тушёные овощи (брокколи, кабачок)','Оливковое масло 1 ч.л.']},
+      {time:'16:30', name:'Перекус', icon:'🍎', kcal:150, protein:12,
+       items:['1 яблоко','100г творога','Зелёный чай']},
+      {time:'19:00', name:'Ужин', icon:'🍳', kcal:420, protein:46,
+       items:['200г куриной грудки','200г запечённых овощей (перец, баклажан, помидор)','Зелень']},
+      {time:'21:00', name:'Вечер', icon:'🌙', kcal:130, protein:18,
+       items:['200г греческого йогурта 2%']},
+    ]
+  }
+};
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+
+let state = {
+  view: 'calendar',         // 'calendar' | 'day'
+  week: 1, day: 0,
+  tab: 'workout',           // 'workout'|'diet'|'cardio'
+  completed: {},            // key: "w1_d0" → true
+  exercises: {},            // key: "w1_d0_ex2" → true
+  meals: {},                // key: "w1_d0_meal3" → true
+};
+
+function load() {
+  try { state.completed = JSON.parse(localStorage.getItem('fc_done') || '{}'); } catch(e){}
+  try { state.exercises = JSON.parse(localStorage.getItem('fc_ex') || '{}'); } catch(e){}
+  try { state.meals = JSON.parse(localStorage.getItem('fc_meals') || '{}'); } catch(e){}
+}
+function save() {
+  localStorage.setItem('fc_done', JSON.stringify(state.completed));
+  localStorage.setItem('fc_ex', JSON.stringify(state.exercises));
+  localStorage.setItem('fc_meals', JSON.stringify(state.meals));
+}
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+
+function dayKey(w,d) { return `w${w}_d${d}`; }
+function exKey(w,d,i) { return `w${w}_d${d}_ex${i}`; }
+function mealKey(w,d,i) { return `w${w}_d${d}_meal${i}`; }
+
+function totalDone() { return Object.values(state.completed).filter(Boolean).length; }
+function totalMeals() { return Object.values(state.meals).filter(Boolean).length; }
+function pct() { return Math.round(totalDone() / 84 * 100); }
+
+function updateProgress() {
+  const d = totalDone(), p = pct();
+  document.getElementById('progressText').textContent = `${d} из 84 дней`;
+  document.getElementById('progressPct').textContent = `${p}%`;
+  document.getElementById('progressFill').style.width = `${p}%`;
+  if (document.getElementById('navDays')) {
+    document.getElementById('navDays').textContent = d;
+    document.getElementById('navMeals').textContent = totalMeals();
+    document.getElementById('navProgress').textContent = `${p}%`;
+  }
+}
+
+// ─── NAVIGATION ──────────────────────────────────────────────────────────────
+
+function goDay(w, d) {
+  state.view = 'day'; state.week = w; state.day = d;
+  const dt = getDayType(d);
+  state.tab = dt === 'rest' ? 'diet' : dt === 'cardio' ? 'cardio' : 'workout';
+  render();
+}
+function goCalendar() {
+  state.view = 'calendar';
+  render();
+}
+
+// ─── TOGGLE ACTIONS ──────────────────────────────────────────────────────────
+
+function toggleDayDone() {
+  const k = dayKey(state.week, state.day);
+  state.completed[k] = !state.completed[k];
+  save(); render();
+}
+function toggleEx(i) {
+  const k = exKey(state.week, state.day, i);
+  state.exercises[k] = !state.exercises[k];
+  save();
+  // update just the exercise row
+  const row = document.querySelector(`[data-ex="${i}"]`);
+  if (!row) return;
+  const done = state.exercises[k];
+  row.classList.toggle('done', done);
+  row.querySelector('.ex-icon-wrap').textContent = done ? '✓' : WORKOUTS[getPhase(state.week)].exercises[i].icon;
+  updateTabCounts();
+}
+function toggleMeal(i) {
+  const k = mealKey(state.week, state.day, i);
+  state.meals[k] = !state.meals[k];
+  save();
+  const card = document.querySelector(`[data-meal="${i}"]`);
+  if (!card) return;
+  const done = state.meals[k];
+  card.classList.toggle('done', done);
+  card.querySelector('.check-btn').className = 'check-btn ' + (done ? 'done' : 'undone');
+  card.querySelector('.check-btn').textContent = done ? '✓' : '○';
+  updateTabCounts();
+}
+function toggleMealBody(i) {
+  const body = document.querySelector(`[data-meal-body="${i}"]`);
+  const btn = document.querySelector(`[data-expand="${i}"]`);
+  if (!body) return;
+  const open = body.classList.toggle('open');
+  if (btn) btn.textContent = open ? '▲' : '▼';
+}
+function switchTab(tab) {
+  state.tab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelector(`[data-tab="${tab}"]`).classList.add('active');
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+  document.getElementById(`panel-${tab}`).classList.remove('hidden');
+}
+function updateTabCounts() {
+  const w = state.week, d = state.day, dt = getDayType(d), phase = getPhase(w);
+  const workout = WORKOUTS[phase];
+  const diet = DIETS[dt];
+  const exDone = workout ? workout.exercises.filter((_,i) => state.exercises[exKey(w,d,i)]).length : 0;
+  const mDone = diet.meals.filter((_,i) => state.meals[mealKey(w,d,i)]).length;
+  const wt = document.querySelector('[data-tab="workout"]');
+  const ct = document.querySelector('[data-tab="cardio"]');
+  const dtt = document.querySelector('[data-tab="diet"]');
+  if (wt) wt.textContent = `🏋️ Тренировка (${exDone}/${workout.exercises.length})`;
+  if (ct) ct.textContent = `🚴 Кардио`;
+  if (dtt) dtt.textContent = `🥗 Питание (${mDone}/${diet.meals.length})`;
+  updateProgress();
+}
+
+// ─── RENDER ──────────────────────────────────────────────────────────────────
+
+function render() {
+  updateProgress();
+  const container = document.getElementById('mainContent');
+  const backBtn = document.getElementById('backBtn');
+  const markBtn = document.getElementById('markBtn');
+  const bottomNav = document.getElementById('bottomNav');
+  const sub = document.getElementById('headerSub');
+  const main = document.getElementById('headerMain');
+
+  if (state.view === 'calendar') {
+    backBtn.classList.add('hidden');
+    markBtn.classList.add('hidden');
+    bottomNav.classList.remove('hidden');
+    sub.textContent = '12-недельная программа';
+    main.textContent = '💪 FitTracker';
+    container.innerHTML = renderCalendar();
+    container.classList.add('fade-in');
+    setTimeout(() => container.classList.remove('fade-in'), 300);
+  } else {
+    const w = state.week, d = state.day;
+    const dt = getDayType(d);
+    const k = dayKey(w, d);
+    const done = state.completed[k];
+    backBtn.classList.remove('hidden');
+    markBtn.classList.remove('hidden');
+    markBtn.className = 'mark-btn ' + (done ? 'done' : 'undone');
+    markBtn.textContent = done ? '✓ Готово!' : 'Отметить';
+    bottomNav.classList.add('hidden');
+    sub.textContent = `Неделя ${w} · ${WEEK_DAYS_FULL[d]}`;
+    const dtLabels = {workout:'Тренировка 💪', cardio:'Кардио 🚴', rest:'Отдых 😴'};
+    main.innerHTML = dtLabels[dt];
+    container.innerHTML = renderDay(w, d, dt);
+    container.classList.add('fade-in');
+    setTimeout(() => container.classList.remove('fade-in'), 300);
+  }
+}
+
+function renderCalendar() {
+  const phaseColors = {1:'#4ade80', 2:'#fb923c', 3:'#f43f5e'};
+  const phaseNames = {1:'БАЗА', 2:'ПРОГРЕСС', 3:'ИНТЕНСИВ'};
+  let html = `
+  <div class="weight-banner">
+    <div class="weight-banner-label">📊 Цель по весу</div>
+    <div class="weight-row">
+      <div class="weight-item"><div class="weight-val" style="color:#f43f5e">90кг</div><div class="weight-lbl">Старт</div></div>
+      <div class="weight-item"><div class="weight-val" style="color:#fb923c">85кг</div><div class="weight-lbl">4 нед.</div></div>
+      <div class="weight-item"><div class="weight-val" style="color:#facc15">80кг</div><div class="weight-lbl">8 нед.</div></div>
+      <div class="weight-item"><div class="weight-val" style="color:#4ade80">75кг</div><div class="weight-lbl">12 нед.</div></div>
+    </div>
+  </div>`;
+
+  for (let wk = 1; wk <= 12; wk++) {
+    const ph = getPhase(wk);
+    const col = phaseColors[ph];
+    const wkDone = [0,1,2,3,4,5,6].filter(d => state.completed[dayKey(wk,d)]).length;
+    html += `<div class="week-block">
+      <div class="week-header">
+        <div class="phase-dot" style="background:${col}"></div>
+        <div class="phase-label" style="color:${col}">НЕДЕЛЯ ${wk} · ФАЗА ${ph}: ${phaseNames[ph]}</div>
+        <div class="week-count">${wkDone}/7</div>
+      </div>
+      <div class="days-grid">`;
+    for (let dy = 0; dy < 7; dy++) {
+      const k = dayKey(wk, dy);
+      const dt = getDayType(dy);
+      const done = state.completed[k];
+      const dtIcon = {workout:'🏋️', cardio:'🚴', rest:'😴'};
+      const dtDoneClass = {workout:'done', cardio:'done-cardio', rest:'done-rest'};
+      html += `<div class="day-cell ${done ? dtDoneClass[dt] : ''}" onclick="goDay(${wk},${dy})">
+        <div class="day-name">${WEEK_DAYS[dy]}</div>
+        <div class="day-icon">${done ? '✓' : dtIcon[dt]}</div>
+        ${done ? `<div class="day-dot" style="background:${dt==='workout'?'#4ade80':dt==='cardio'?'#60a5fa':'#a78bfa'}"></div>` : ''}
+      </div>`;
+    }
+    html += `</div></div>`;
+  }
+  return html;
+}
+
+function renderDay(w, d, dt) {
+  const phase = getPhase(w);
+  const workout = WORKOUTS[phase];
+  const diet = DIETS[dt];
+  const dtColor = {workout:'#4ade80', cardio:'#60a5fa', rest:'#a78bfa'};
+  const exDone = workout ? workout.exercises.filter((_,i) => state.exercises[exKey(w,d,i)]).length : 0;
+  const mDone = diet.meals.filter((_,i) => state.meals[mealKey(w,d,i)]).length;
+
+  let html = `<div class="day-badge" style="background:${dtColor[dt]}18;border:1px solid ${dtColor[dt]}44;color:${dtColor[dt]}">`;
+  if (dt === 'workout') html += `💪 Тренировка — Фаза ${phase}: ${workout.label}`;
+  else if (dt === 'cardio') html += `🚴 Кардио 30–40 мин (пульс 120–140)`;
+  else html += `😴 День восстановления`;
+  html += `</div>`;
+
+  if (dt === 'rest') {
+    html += `<div class="rest-card">
+      <div class="rest-title">😴 День восстановления</div>
+      <div class="rest-text">Сегодня отдыхаешь — это часть программы!<br>Мышцы растут во время отдыха.<br><br>
+      • Сон 7–8 часов обязателен<br>
+      • Лёгкая прогулка 20–30 мин<br>
+      • Вода 2,5–3 литра<br>
+      • Растяжка 10–15 мин</div>
+    </div>`;
+    html += `<div class="section-lbl">🥗 Питание на день отдыха</div>`;
+    html += renderMeals(w, d, diet);
+    return html;
+  }
+
+  // TABS
+  html += `<div class="tabs">`;
+  if (dt === 'workout') {
+    html += `<button class="tab ${state.tab==='workout'?'active':''}" data-tab="workout" onclick="switchTab('workout')">🏋️ Тренировка (${exDone}/${workout.exercises.length})</button>`;
+  } else {
+    html += `<button class="tab ${state.tab==='cardio'?'active':''}" data-tab="cardio" onclick="switchTab('cardio')">🚴 Кардио</button>`;
+  }
+  html += `<button class="tab ${state.tab==='diet'?'active':''}" data-tab="diet" onclick="switchTab('diet')">🥗 Питание (${mDone}/${diet.meals.length})</button>`;
+  html += `</div>`;
+
+  // WORKOUT PANEL
+  if (dt === 'workout') {
+    html += `<div id="panel-workout" class="tab-panel ${state.tab!=='workout'?'hidden':''}">`;
+    html += `<div class="info-card">⏱ Отдых между подходами: <b>60–90 секунд</b> · Разминка 5–10 мин перед началом</div>`;
+    workout.exercises.forEach((ex, i) => {
+      const done = state.exercises[exKey(w,d,i)];
+      html += `<button class="ex-row ${done?'done':''}" data-ex="${i}" onclick="toggleEx(${i})">
+        <div class="ex-icon-wrap">${done?'✓':ex.icon}</div>
+        <div class="ex-info">
+          <div class="ex-name">${ex.name}</div>
+          <div class="ex-sets">${ex.sets} подхода × ${ex.reps} повторений</div>
+        </div>
+      </button>`;
+    });
+    html += `</div>`;
+  }
+
+  // CARDIO PANEL
+  if (dt === 'cardio') {
+    html += `<div id="panel-cardio" class="tab-panel ${state.tab!=='cardio'?'hidden':''}">`;
+    html += `<div class="cardio-card">
+      <div class="cardio-title">🚴 Кардио сессия</div>
+      <div class="cardio-row"><div class="cardio-row-icon">⏱</div><div><div class="cardio-row-lbl">Длительность</div><div class="cardio-row-val">30–40 минут</div></div></div>
+      <div class="cardio-row"><div class="cardio-row-icon">💓</div><div><div class="cardio-row-lbl">Пульс</div><div class="cardio-row-val">120–140 уд/мин</div></div></div>
+      <div class="cardio-row"><div class="cardio-row-icon">🎯</div><div><div class="cardio-row-lbl">Тип</div><div class="cardio-row-val">Ходьба / велосипед / эллипс</div></div></div>
+      <div class="cardio-row"><div class="cardio-row-icon">🔥</div><div><div class="cardio-row-lbl">Расход</div><div class="cardio-row-val">~250–300 ккал</div></div></div>
+      <div class="cardio-row"><div class="cardio-row-icon">💧</div><div><div class="cardio-row-lbl">Вода</div><div class="cardio-row-val">Пей во время и после</div></div></div>
+    </div>`;
+    html += `</div>`;
+  }
+
+  // DIET PANEL
+  html += `<div id="panel-diet" class="tab-panel ${state.tab!=='diet'?'hidden':''}">`;
+  html += `<div class="macros-row">
+    <div class="macro-item"><div class="macro-val" style="color:#4ade80">${diet.kcal}</div><div class="macro-lbl">ккал</div></div>
+    <div class="macro-item"><div class="macro-val" style="color:#60a5fa">${diet.protein}</div><div class="macro-lbl">белок</div></div>
+    <div class="macro-item"><div class="macro-val" style="color:#fb923c">${diet.carbs}</div><div class="macro-lbl">углеводы</div></div>
+    <div class="macro-item"><div class="macro-val" style="color:#a78bfa">${diet.fat}</div><div class="macro-lbl">жиры</div></div>
+  </div>`;
+  html += `<div class="section-lbl">${diet.label}</div>`;
+  html += renderMeals(w, d, diet);
+  html += `</div>`;
+
+  return html;
+}
+
+function renderMeals(w, d, diet) {
+  let html = '';
+  diet.meals.forEach((meal, i) => {
+    const done = state.meals[mealKey(w,d,i)];
+    html += `<div class="meal-card ${done?'done':''}" data-meal="${i}">
+      <div class="meal-header" onclick="toggleMealBody(${i})">
+        <div class="meal-icon">${meal.icon}</div>
+        <div class="meal-info">
+          <div class="meal-name">${meal.name}</div>
+          <div class="meal-meta">${meal.time} · ${meal.kcal} ккал · ~${meal.protein}г белка</div>
+        </div>
+        <div class="meal-actions">
+          <button class="expand-btn" data-expand="${i}">▼</button>
+          <button class="check-btn ${done?'done':'undone'}" onclick="event.stopPropagation();toggleMeal(${i})">${done?'✓':'○'}</button>
+        </div>
+      </div>
+      <div class="meal-body" data-meal-body="${i}">`;
+    meal.items.forEach(item => {
+      html += `<div class="meal-item"><div class="meal-dot"></div><div class="meal-text">${item}</div></div>`;
+    });
+    html += `</div></div>`;
+  });
+  return html;
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+load();
+render();
+</script>
+</body>
+</html>
